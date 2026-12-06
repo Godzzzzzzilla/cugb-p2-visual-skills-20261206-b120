@@ -1,0 +1,5 @@
+Nature Skills / Yuan1z0825 and contributors
+https://github.com/Yuan1z0825/nature-skills
+Reference commit: 91f6da071e3b45b633cc75aaac52e19d3660d468
+The upstream paper2ppt quality auditor, when present, is redistributed without modification under Apache-2.0. Other code and competition-specific workflows are independently authored.
+No original scientific figures, private materials or fonts are redistributed.
