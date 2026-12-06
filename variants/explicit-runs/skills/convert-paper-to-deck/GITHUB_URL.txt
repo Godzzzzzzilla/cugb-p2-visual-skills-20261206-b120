@@ -1,0 +1,2 @@
+https://github.com/Godzzzzzzilla/cugb-p2-visual-skills-20261206-b120/tree/main/variants/explicit-runs/skills/convert-paper-to-deck
+SKILL.md
