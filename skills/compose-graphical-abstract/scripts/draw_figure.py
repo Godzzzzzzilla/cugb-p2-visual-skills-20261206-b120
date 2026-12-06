@@ -19,8 +19,8 @@ def draw(scene,out):
   if kind not in ['activate','inhibit','transport','association','bind','order']:raise ValueError('choose explicit supported edge semantics')
   # Model supplies a routed polyline at shape boundaries; no guessed scientific edge.
   pts=edge['points'];attrs={'id':edge['id'],'points':' '.join(str(x)+','+str(y) for x,y in pts),'fill':'none','stroke':edge.get('color','#334155'),'stroke-width':2.2,'data-source':edge['source'],'data-target':edge['target'],'data-kind':kind}
-  if kind in ['activate','transport','order']:attrs['marker-end']='url(#arrow)'
-  elif kind=='inhibit':attrs['marker-end']='url(#inhibit)'
+  if kind in ['activate','transport','order']:attrs['data-endpoint-kind']='arrow'
+  elif kind=='inhibit':attrs['data-endpoint-kind']='inhibit'
   if edge.get('uncertain'):attrs['stroke-dasharray']='7 4'
   tag(root,'polyline',attrs)
   if edge.get('label'):
@@ -34,6 +34,18 @@ def draw(scene,out):
   lines=n['label'].split('\n');size=n.get('font_size',16)
   for i,line in enumerate(lines):tag(g,'text',{'id':n['id']+'-label-'+str(i),'x':n['x']+n['w']/2,'y':n['y']+n['h']/2+(i-(len(lines)-1)/2)*size*1.25+size*.35,'text-anchor':'middle','font-family':scene.get('font','sans-serif'),'font-size':size,'fill':'#0f172a'},line)
   ledger.append({'object_id':n['id'],'label':n['label'],'evidence':n.get('evidence',[])})
+ # Explicit native endpoint shapes are drawn last. Some SVG-to-PDF renderers
+ # omit SVG markers; node fills must not hide inhibition bars or arrow tips.
+ for edge in scene.get('edges',[]):
+  kind=edge.get('kind','association')
+  if kind not in ['activate','transport','order','inhibit']:continue
+  x,y=edge['points'][-1];px,py=edge['points'][-2];dx=x-px;dy=y-py;length=math.hypot(dx,dy)
+  if not length:raise ValueError('terminal connector segment has zero length')
+  ux,uy=dx/length,dy/length;vx,vy=-uy,ux;color=edge.get('color','#334155')
+  if kind=='inhibit':
+   cx,cy=x-ux*2,y-uy*2;tag(root,'line',{'id':edge['id']+'-end','x1':cx+vx*8,'y1':cy+vy*8,'x2':cx-vx*8,'y2':cy-vy*8,'stroke':color,'stroke-width':2.8})
+  else:
+   points=[(x,y),(x-ux*11+vx*4.5,y-uy*11+vy*4.5),(x-ux*11-vx*4.5,y-uy*11-vy*4.5)];tag(root,'polygon',{'id':edge['id']+'-end','points':' '.join(str(a)+','+str(b) for a,b in points),'fill':color})
  for t in scene.get('labels',[]):tag(root,'text',{'id':t['id'],'x':t['x'],'y':t['y'],'font-size':t.get('font_size',14),'font-family':scene.get('font','sans-serif'),'fill':t.get('color','#334155')},t['text'])
  tag(root,'metadata',text=json.dumps({'source_map':ledger},ensure_ascii=False));p=Path(out);p.parent.mkdir(parents=True,exist_ok=True);E.ElementTree(root).write(p,encoding='utf-8',xml_declaration=True)
  p.with_suffix('.sources.json').write_text(json.dumps(ledger,ensure_ascii=False,indent=2),encoding='utf-8');return {'svg':str(p),'objects':len(ledger),'rendered':False}
